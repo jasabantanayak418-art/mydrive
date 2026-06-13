@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>My Drive</title>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#111;color:#e8eaed;font-family:'Google Sans','Segoe UI',sans-serif;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  /* header */
+  .hdr{background:#1c1c1c;padding:12px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:99;border-bottom:1px solid #2a2a2a}
+  .srch{flex:1;background:#2a2a2a;border:none;border-radius:24px;padding:10px 18px;color:#e8eaed;font-size:15px;outline:none}
+  .avt{width:36px;height:36px;border-radius:50%;background:#4285f4;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;cursor:pointer;flex-shrink:0;overflow:hidden}
+  .avt img{width:36px;height:36px;border-radius:50%}
+  /* badge */
+  .badge{background:#161616;border-bottom:1px solid #222;padding:9px 16px;display:flex;align-items:center;gap:10px}
+  .badge-pic{width:30px;height:30px;border-radius:50%;overflow:hidden;flex-shrink:0}
+  .badge-pic img{width:30px;height:30px}
+  .badge-info{flex:1}
+  .badge-name{font-size:13px;font-weight:600}
+  .badge-email{font-size:11px;color:#9aa0a6}
+  .out-btn{background:none;border:1px solid #333;color:#9aa0a6;border-radius:8px;padding:4px 12px;font-size:11px;cursor:pointer}
+  /* tabs */
+  .tabs{display:flex;background:#1c1c1c;border-bottom:1px solid #222}
+  .tab{flex:1;padding:12px 2px 10px;background:none;border:none;color:#9aa0a6;font-size:12px;cursor:pointer;border-bottom:2px solid transparent}
+  .tab.active{color:#4285f4;font-weight:700;border-bottom:2px solid #4285f4}
+  /* section header */
+  .sec-hd{display:flex;align-items:center;justify-content:space-between;padding:11px 16px 5px}
+  .sec-title{font-size:13px;color:#9aa0a6}
+  .vbtn{background:none;border:none;color:#9aa0a6;border-radius:8px;padding:5px 9px;cursor:pointer;font-size:16px}
+  .vbtn.active{background:#2a2a2a;color:#e8eaed}
+  /* file list */
+  .flist{flex:1;overflow-y:auto;padding-bottom:80px}
+  .frow{display:flex;align-items:center;padding:11px 16px;border-bottom:1px solid #1a1a1a;cursor:pointer;transition:background .1s}
+  .frow:active,.frow.sel{background:#1e3a5f}
+  .fico{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-right:12px;flex-shrink:0}
+  .fname{font-size:14px;font-weight:500;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+  .fmeta{font-size:11px;color:#9aa0a6}
+  .more{background:none;border:none;color:#9aa0a6;font-size:20px;cursor:pointer;padding:4px 8px;margin-left:auto}
+  /* grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 80px}
+  .gitem{background:#1c1c1c;border-radius:12px;padding:14px;cursor:pointer;border:1px solid #2a2a2a}
+  .gitem.sel{background:#1e3a5f}
+  .gname{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gmeta{font-size:10px;color:#9aa0a6;margin-top:3px}
+  /* fab */
+  .fab{position:fixed;bottom:78px;right:20px;width:56px;height:56px;border-radius:50%;background:#4285f4;border:none;color:#fff;font-size:30px;cursor:pointer;box-shadow:0 4px 20px #4285f455;display:flex;align-items:center;justify-content:center;z-index:200}
+  /* bottom nav */
+  .bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#1c1c1c;border-top:1px solid #222;display:flex;z-index:300}
+  .nbtn{flex:1;background:none;border:none;color:#9aa0a6;padding:10px 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px}
+  .nbtn.active{color:#4285f4}
+  .nbtn span{font-size:22px}
+  /* sheet */
+  .sheet{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:456px;background:#1c1c1c;border-radius:16px 16px 0 0;padding:16px;z-index:400;box-shadow:0 -4px 32px #000c;border:1px solid #2a2a2a;display:none}
+  .sheet.open{display:block}
+  .sheet-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .sheet-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet-meta{font-size:11px;color:#9aa0a6}
+  .sheet-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .abtn{flex:1;border:none;color:#fff;border-radius:8px;padding:11px 6px;font-size:13px;font-weight:600;cursor:pointer;min-width:68px}
+  /* toast */
+  .toast{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);padding:11px 24px;border-radius:24px;font-size:13px;font-weight:500;z-index:500;white-space:nowrap;box-shadow:0 4px 16px #000a;max-width:90vw;overflow:hidden;text-overflow:ellipsis;display:none;color:#fff}
+  .toast.show{display:block}
+  /* login */
+  .login{background:linear-gradient(150deg,#0d1b6e,#1565c0);margin:20px 16px;border-radius:20px;padding:36px 24px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center}
+  .login h2{font-size:22px;font-weight:700}
+  .login p{font-size:13px;color:#90caf9;line-height:1.8}
+  .sign-btn{background:#fff;color:#0d1b6e;border:none;border-radius:28px;padding:13px 38px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 2px 12px #0005}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 20px;color:#9aa0a6;gap:12px;font-size:15px}
+  .empty div:first-child{font-size:48px}
+  .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:64px 20px;color:#9aa0a6;gap:12px}
+  #main-content{display:none}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <span style="font-size:20px;color:#9aa0a6">☰</span>
+  <input class="srch" id="searchInput" placeholder="Search in Drive" oninput="filterFiles()"/>
+  <div class="avt" id="avatarBtn" onclick="toggleAuth()">G</div>
+</div>
+
+<!-- USER BADGE -->
+<div class="badge" id="userBadge" style="display:none">
+  <div class="badge-pic" id="badgePic"></div>
+  <div class="badge-info">
+    <div class="badge-name" id="badgeName"></div>
+    <div class="badge-email" id="badgeEmail"></div>
+  </div>
+  <button class="out-btn" onclick="signOut()">Sign Out</button>
+</div>
+
+<!-- LOGIN -->
+<div class="login" id="loginBox">
+  <div style="font-size:54px">☁️</div>
+  <h2>My Drive</h2>
+  <p>Google account se sign in karo.<br>Aapki real Drive files yahan dikhegi.</p>
+  <button class="sign-btn" onclick="signIn()">🔑 Sign in with Google</button>
+  <div style="font-size:12px;color:#90caf9" id="loadStatus">⏳ Google API load ho rahi hai...</div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main-content">
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('home',this)">🏠<br>Home</button>
+    <button class="tab" onclick="setTab('starred',this)">⭐<br>Starred</button>
+    <button class="tab" onclick="setTab('shared',this)">👥<br>Shared</button>
+    <button class="tab" onclick="setTab('files',this)">📁<br>Files</button>
+  </div>
+  <div class="sec-hd">
+    <span class="sec-title" id="fileCount">0 files</span>
+    <div style="display:flex;gap:4px;align-items:center">
+      <button class="vbtn active" id="listBtn" onclick="setView('list')">☰</button>
+      <button class="vbtn" id="gridBtn" onclick="setView('grid')">⊞</button>
+      <button class="vbtn" onclick="fetchFiles()" title="Refresh">🔄</button>
+    </div>
+  </div>
+  <div id="fileContainer"></div>
+</div>
+
+<!-- ACTION SHEET -->
+<div class="sheet" id="actionSheet">
+  <div class="sheet-row">
+    <span style="font-size:30px" id="sheetIcon"></span>
+    <div style="flex:1;min-width:0">
+      <div class="sheet-name" id="sheetName"></div>
+      <div class="sheet-meta" id="sheetMeta"></div>
+    </div>
+  </div>
+  <div class="sheet-btns">
+    <button class="abtn" style="background:#4285f4" onclick="doDownload()">⬇️ Download</button>
+    <button class="abtn" style="background:#0f9d58" onclick="doShare()">🔗 Share</button>
+    <button class="abtn" style="background:#ea4335" onclick="doDelete()">🗑️ Delete</button>
+    <button class="abtn" style="background:#5f6368" onclick="closeSheet()">✕ Close</button>
+  </div>
+</div>
+
+<!-- FAB -->
+<label class="fab" id="fabLabel" title="Upload File">
+  <span id="fabIcon">+</span>
+  <input type="file" id="uploadInput" style="display:none" onchange="handleUpload(this)"/>
+</label>
+
+<!-- BOTTOM NAV -->
+<div class="bnav">
+  <button class="nbtn active" id="nav-home" onclick="setTab('home',null,'nav-home')"><span>🏠</span>Home</button>
+  <button class="nbtn" id="nav-starred" onclick="setTab('starred',null,'nav-starred')"><span>⭐</span>Starred</button>
+  <button class="nbtn" id="nav-shared" onclick="setTab('shared',null,'nav-shared')"><span>👥</span>Shared</button>
+  <button class="nbtn" id="nav-files" onclick="setTab('files',null,'nav-files')"><span>📁</span>Files</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const CLIENT_ID = "430297037940-012rnctf54als29lsbn57n5ih6d1n2bh.apps.googleusercontent.com";
+const SCOPES = "https://www.googleapis.com/auth/drive";
+
+let accessToken = null;
+let allFiles = [];
+let currentTab = "home";
+let currentView = "list";
+let selectedFile = null;
+let tokenClient = null;
+let gisLoaded = false;
+
+// ── init GIS ──────────────────────────────────────────────────────────────────
+function initGIS() {
+  if (typeof google === "undefined" || !google.accounts) {
+    setTimeout(initGIS, 300);
+    return;
+  }
+  gisLoaded = true;
+  document.getElementById("loadStatus").textContent = "✅ Ready — Sign in karo";
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: async (resp) => {
+      if (resp.error) { showToast("Sign in error: " + resp.error, "err"); return; }
+      accessToken = resp.access_token;
+      await loadUserInfo();
+      await fetchFiles();
+      showMain();
+    }
+  });
+}
+window.addEventListener("load", () => setTimeout(initGIS, 500));
+
+function signIn() {
+  if (!gisLoaded) { showToast("Please wait, Google API load ho rahi hai...", "info"); return; }
+  tokenClient.requestAccessToken({ prompt: "consent" });
+}
+function signOut() {
+  if (accessToken) google.accounts.oauth2.revoke(accessToken, () => {});
+  accessToken = null; allFiles = [];
+  document.getElementById("loginBox").style.display = "flex";
+  document.getElementById("main-content").style.display = "none";
+  document.getElementById("userBadge").style.display = "none";
+  document.getElementById("avatarBtn").innerHTML = "G";
+  showToast("Sign out ho gaye ✅");
+}
+function toggleAuth() { accessToken ? signOut() : signIn(); }
+
+async function loadUserInfo() {
+  try {
+    const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: "Bearer " + accessToken }
+    });
+    const u = await r.json();
+    document.getElementById("badgeName").textContent = u.name || "";
+    document.getElementById("badgeEmail").textContent = u.email || "";
+    const pic = document.getElementById("badgePic");
+    pic.innerHTML = u.picture
+      ? `<img src="${u.picture}" alt=""/>`
+      : `<div style="width:30px;height:30px;background:#4285f4;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700">${(u.name||"G")[0].toUpperCase()}</div>`;
+    const avt = document.getElementById("avatarBtn");
+    avt.innerHTML = u.picture ? `<img src="${u.picture}" alt=""/>` : (u.name||"G")[0].toUpperCase();
+    document.getElementById("userBadge").style.display = "flex";
+  } catch(e) {}
+}
+
+function showMain() {
+  document.getElementById("loginBox").style.display = "none";
+  document.getElementById("main-content").style.display = "block";
+}
+
+// ── Drive API ─────────────────────────────────────────────────────────────────
+async function fetchFiles() {
+  document.getElementById("fileCount").textContent = "⏳ Loading...";
+  document.getElementById("fileContainer").innerHTML = `<div class="loading"><div style="font-size:40px">⏳</div><div>Files load ho rahi hain...</div></div>`;
+  try {
+    const r = await fetch(
+      "https://www.googleapis.com/drive/v3/files?pageSize=100&orderBy=modifiedTime+desc&fields=files(id,name,mimeType,modifiedTime,size,starred,shared,webViewLink)",
+      { headers: { Authorization: "Bearer " + accessToken } }
+    );
+    if (!r.ok) throw new Error((await r.json()).error?.message || "Error");
+    allFiles = (await r.json()).files || [];
+    renderFiles();
+  } catch(e) {
+    showToast("Files load error: " + e.message, "err");
+    document.getElementById("fileContainer").innerHTML = `<div class="empty"><div>❌</div><div>${e.message}</div></div>`;
+  }
+}
+
+async function handleUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById("fabIcon").textContent = "⏳";
+  try {
+    const meta = { name: file.name, mimeType: file.type || "application/octet-stream" };
+    const form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
+    form.append("file", file);
+    const r = await fetch(
+      "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",
+      { method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: form }
+    );
+    if (!r.ok) throw new Error((await r.json()).error?.message || "Upload failed");
+    showToast(`"${file.name}" upload ho gaya ✅`);
+    await fetchFiles();
+  } catch(e) { showToast("Upload error: " + e.message, "err"); }
+  document.getElementById("fabIcon").textContent = "+";
+  input.value = "";
+}
+
+async function doDownload() {
+  if (!selectedFile) return;
+  const f = selectedFile;
+  closeSheet();
+  try {
+    const isGDoc = f.mimeType?.includes("google-apps");
+    const url = isGDoc
+      ? `https://www.googleapis.com/drive/v3/files/${f.id}/export?mimeType=application%2Fpdf`
+      : `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`;
+    const r = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
+    if (!r.ok) throw new Error("Download failed");
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = isGDoc ? f.name + ".pdf" : f.name;
+    a.click();
+    showToast("Download shuru ho gaya ⬇️");
+  } catch(e) { showToast("Download error: " + e.message, "err"); }
+}
+
+async function doDelete() {
+  if (!selectedFile) return;
+  if (!confirm(`"${selectedFile.name}" permanently delete karna chahte hain?`)) return;
+  const id = selectedFile.id, name = selectedFile.name;
+  closeSheet();
+  try {
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}`, {
+      method: "DELETE", headers: { Authorization: "Bearer " + accessToken }
+    });
+    if (!r.ok && r.status !== 204) throw new Error("Delete failed");
+    allFiles = allFiles.filter(f => f.id !== id);
+    renderFiles();
+    showToast(`"${name}" delete ho gaya ✅`);
+  } catch(e) { showToast("Delete error: " + e.message, "err"); }
+}
+
+async function doShare() {
+  if (!selectedFile) return;
+  const link = selectedFile.webViewLink || `https://drive.google.com/file/d/${selectedFile.id}/view`;
+  try { await navigator.clipboard.writeText(link); } catch(_) {}
+  showToast("Share link copy ho gaya 🔗");
+  closeSheet();
+}
+
+// ── render ────────────────────────────────────────────────────────────────────
+function getIcon(mime, name) {
+  if (!mime) return "📄";
+  if (mime.includes("pdf")) return "📕";
+  if (mime.includes("audio") || /\.(wav|mp3|aac)$/i.test(name||"")) return "🎵";
+  if (mime.includes("image")) return "🖼️";
+  if (mime.includes("video")) return "🎬";
+  if (mime.includes("folder")) return "📁";
+  if (mime.includes("spreadsheet") || /\.xlsx?$/i.test(name||"")) return "📊";
+  if (mime.includes("presentation") || /\.pptx?$/i.test(name||"")) return "📑";
+  if (mime.includes("document") || /\.docx?$/i.test(name||"")) return "📝";
+  return "📄";
+}
+function getColor(mime, name) {
+  if (!mime) return "#5f6368";
+  if (mime.includes("pdf")) return "#ea4335";
+  if (mime.includes("audio") || /\.(wav|mp3)$/i.test(name||"")) return "#a142f4";
+  if (mime.includes("image")) return "#34a853";
+  if (mime.includes("video") || mime.includes("folder")) return "#fbbc04";
+  if (mime.includes("spreadsheet")) return "#0f9d58";
+  if (mime.includes("document")) return "#4285f4";
+  return "#5f6368";
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" });
+}
+function fmtSize(b) {
+  if (!b) return "";
+  const n = parseInt(b);
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n/1024).toFixed(1) + " KB";
+  return (n/1048576).toFixed(1) + " MB";
+}
+
+function filtered() {
+  const q = (document.getElementById("searchInput").value||"").toLowerCase();
+  return allFiles.filter(f => {
+    const m = (f.name||"").toLowerCase().includes(q);
+    if (currentTab === "starred") return m && f.starred;
+    if (currentTab === "shared")  return m && f.shared;
+    return m;
+  });
+}
+
+function renderFiles() {
+  const files = filtered();
+  document.getElementById("fileCount").textContent = `${files.length} file${files.length!==1?"s":""}`;
+  const cont = document.getElementById("fileContainer");
+  if (files.length === 0) {
+    cont.innerHTML = `<div class="empty"><div>📂</div><div>Koi file nahi mili</div></div>`;
+    return;
+  }
+  if (currentView === "list") {
+    cont.className = "flist";
+    cont.innerHTML = files.map(f => {
+      const ic = getIcon(f.mimeType, f.name);
+      const cl = getColor(f.mimeType, f.name);
+      const date = fmtDate(f.modifiedTime);
+      const size = fmtSize(f.size);
+      const meta = [date, size].filter(Boolean).join(" • ");
+      return `<div class="frow" onclick="openSheet('${f.id}')">
+        <div class="fico" style="background:${cl}22">${ic}</div>
+        <div style="flex:1;min-width:0">
+          <div class="fname">${escHtml(f.name)}${f.starred?" ⭐":""}</div>
+          <div class="fmeta">${meta}</div>
+        </div>
+        <button class="more" onclick="event.stopPropagation();openSheet('${f.id}')">⋮</button>
+      </div>`;
+    }).join("");
+  } else {
+    cont.className = "grid";
+    cont.innerHTML = files.map(f => {
+      const ic = getIcon(f.mimeType, f.name);
+      return `<div class="gitem" onclick="openSheet('${f.id}')">
+        <div style="font-size:30px;margin-bottom:8px">${ic}</div>
+        <div class="gname">${escHtml(f.name)}${f.starred?" ⭐":""}</div>
+        <div class="gmeta">${fmtDate(f.modifiedTime)}</div>
+      </div>`;
+    }).join("");
+  }
+}
+
+function escHtml(s) {
+  return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function filterFiles() { renderFiles(); }
+
+function openSheet(id) {
+  selectedFile = allFiles.find(f => f.id === id);
+  if (!selectedFile) return;
+  document.getElementById("sheetIcon").textContent = getIcon(selectedFile.mimeType, selectedFile.name);
+  document.getElementById("sheetName").textContent = selectedFile.name;
+  const meta = [fmtDate(selectedFile.modifiedTime), fmtSize(selectedFile.size)].filter(Boolean).join(" • ");
+  document.getElementById("sheetMeta").textContent = meta;
+  document.getElementById("actionSheet").classList.add("open");
+}
+function closeSheet() {
+  selectedFile = null;
+  document.getElementById("actionSheet").classList.remove("open");
+}
+
+function setTab(name, btn, navId) {
+  currentTab = name;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".nbtn").forEach(t => t.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  const navEl = navId ? document.getElementById(navId) : document.getElementById("nav-" + name);
+  if (navEl) navEl.classList.add("active");
+  renderFiles();
+}
+function setView(v) {
+  currentView = v;
+  document.getElementById("listBtn").classList.toggle("active", v==="list");
+  document.getElementById("gridBtn").classList.toggle("active", v==="grid");
+  renderFiles();
+}
+
+let toastTimer = null;
+function showToast(text, type="ok") {
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.style.background = type==="err" ? "#c62828" : type==="info" ? "#1565c0" : "#2e7d32";
+  el.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+}
+</script>
+</body>
+</html>
